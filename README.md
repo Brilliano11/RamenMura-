@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RamenMura
+
+Prototype website untuk sistem reservasi dan pre-order restoran ramen. Konsep
+fitur mengikuti dokumen:
+
+- Customer: landing page, menu, kustomisasi, reservasi meja, pre-order,
+  checkout, QR reservation, tracking, history, profile, notifikasi. Customer
+  tidak perlu login.
+- Staff/Kasir: dashboard realtime, QR check-in, order status, table management,
+  payment verification, activity log. Staff login lewat `/login?role=staff`.
+- Admin: menu, kategori, promo, meja, user, staff, CMS landing page,
+  analytics, reporting, payment monitoring, audit log. Admin login lewat
+  `/login?role=admin`.
+
+Stack awal mengikuti dokumen tech stack: Next.js App Router, TypeScript,
+TailwindCSS, Mantine UI, Tabler Icons, Axios, Zod, React Hook Form, Zustand,
+Prisma, dan PostgreSQL.
 
 ## Getting Started
 
-First, run the development server:
+Jalankan development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Struktur Penting
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `src/app/page.tsx`: landing page utama RamenMura.
+- `src/app/login`: login mock khusus karyawan dan admin.
+- `src/app/staff`: dashboard operasional karyawan/kasir.
+- `src/app/admin`: dashboard manajemen admin.
+- `src/features/menu`: menu showcase dengan search, filter, dan add to
+  pre-order.
+- `src/features/reservation`: form reservasi dan pre-order dengan React Hook
+  Form, Zod, Mantine, dan Zustand.
+- `src/features/dashboard`: preview Customer, Staff, Admin, dan CTA role.
+- `src/components/RoleShell.tsx`: layout dashboard sekaligus guard akses role.
+- `src/app/api/menus` dan `src/app/api/reservations`: contoh REST API route
+  handler.
+- `prisma/schema.prisma`: fondasi model database production.
 
-## Learn More
+## Demo Login
 
-To learn more about Next.js, take a look at the following resources:
+- Staff/Kasir: `staff@ramenmura.test`, password `staff123`
+- Admin: `admin@ramenmura.test`, password `admin123`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Password boleh dikosongkan untuk mempercepat demo prototype, tetapi jika diisi
+harus sesuai password demo.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Next Step Backend
 
-## Deploy on Vercel
+1. Buat database PostgreSQL atau Neon.
+2. Copy `.env.example` menjadi `.env` dan isi credential.
+3. Jalankan `npx prisma generate`.
+4. Lanjutkan endpoint auth, order, payment, table, analytics, dan users.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Asset
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Foto makanan dan interior disimpan di `public/images` agar prototype tetap
+punya visual restoran yang nyata saat dijalankan lokal.
+
+## Deploy
+
+Target deployment: Vercel. Database production: Neon PostgreSQL.

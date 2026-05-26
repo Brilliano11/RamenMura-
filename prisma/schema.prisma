@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum ReservationStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  CHECKED_IN
+  COOKING
+  READY
+  SERVED
+  COMPLETED
+  CANCELLED
+}
+
+enum TableStatus {
+  AVAILABLE
+  RESERVED
+  OCCUPIED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  COOKING
+  READY
+  SERVED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  QRIS
+  EWALLET
+  BANK_TRANSFER
+  CASH
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  phone        String?
+  passwordHash String
+  role         Role          @default(CUSTOMER)
+  reservations Reservation[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  menus     Menu[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Menu {
+  id          String      @id @default(cuid())
+  categoryId  String
+  category    Category    @relation(fields: [categoryId], references: [id])
+  name        String
+  slug        String      @unique
+  description String
+  imageUrl    String?
+  price       Int
+  spicyLevel  Int         @default(0)
+  stock       Int         @default(0)
+  isAvailable Boolean     @default(true)
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model DiningTable {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  capacity     Int
+  status       TableStatus   @default(AVAILABLE)
+  reservations Reservation[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Reservation {
+  id              String            @id @default(cuid())
+  reservationCode String            @unique
+  customerId      String?
+  customer        User?             @relation(fields: [customerId], references: [id])
+  tableId         String?
+  table           DiningTable?      @relation(fields: [tableId], references: [id])
+  customerName    String
+  phone           String
+  guestCount      Int
+  reservationDate DateTime
+  status          ReservationStatus @default(PENDING_CONFIRMATION)
+  note            String?
+  qrPayload       String
+  order           Order?
+  payment         Payment?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  reservationId String      @unique
+  reservation   Reservation @relation(fields: [reservationId], references: [id])
+  status        OrderStatus @default(PENDING)
+  items         OrderItem[]
+  subtotal      Int
+  tax           Int
+  serviceCharge Int
+  total         Int
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id])
+  menuId     String
+  menu       Menu     @relation(fields: [menuId], references: [id])
+  quantity   Int
+  price      Int
+  spicyLevel String
+  toppings   String[]
+  note       String?
+  createdAt  DateTime @default(now())
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  reservationId String        @unique
+  reservation   Reservation   @relation(fields: [reservationId], references: [id])
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  amount        Int
+  invoiceNumber String        @unique
+  gatewayRef    String?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
