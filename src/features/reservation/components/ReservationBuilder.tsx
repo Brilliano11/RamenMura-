@@ -354,8 +354,10 @@ export function ReservationBuilder() {
                             checked={checked}
                             label={topping}
                             onChange={(event) => {
+                              const isChecked = event.currentTarget.checked;
+
                               setSelectedToppings((current) =>
-                                event.currentTarget.checked
+                                isChecked
                                   ? [...current, topping]
                                   : current.filter((item) => item !== topping),
                               );
