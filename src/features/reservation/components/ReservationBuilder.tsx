@@ -6,7 +6,6 @@ import {
   Badge,
   Button,
   Checkbox,
-  Group,
   NumberInput,
   Select,
   TextInput,
@@ -47,6 +46,30 @@ const tableOptions = [
 ];
 
 type SpicyLevel = ReservationInput["preorderItems"][number]["spicyLevel"];
+
+const selectComboboxProps = {
+  withinPortal: true,
+  zIndex: 5000,
+  position: "bottom-start" as const,
+};
+
+const selectStyles = {
+  dropdown: {
+    backgroundColor: "#ffffff",
+    borderColor: "#e4e4e7",
+    color: "#18181b",
+    zIndex: 5000,
+  },
+  option: {
+    color: "#18181b",
+  },
+};
+
+function toPositiveInt(value: string | number, fallback = 1) {
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : fallback;
+}
 
 export function ReservationBuilder() {
   const [confirmation, setConfirmation] = useState<ReservationResponse | null>(
@@ -108,7 +131,7 @@ export function ReservationBuilder() {
 
     addItem({
       menuId: selectedMenuId,
-      quantity,
+      quantity: toPositiveInt(quantity),
       spicyLevel,
       toppings: selectedToppings,
     });
@@ -160,7 +183,7 @@ export function ReservationBuilder() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 shadow-2xl shadow-zinc-200/70 md:p-6">
+        <div className="relative z-20 rounded-lg border border-zinc-200 bg-zinc-50 p-4 shadow-2xl shadow-zinc-200/70 md:p-6">
           <div className="grid gap-6 xl:grid-cols-[1fr_0.9fr]">
             <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
               <div className="grid gap-4 md:grid-cols-2">
@@ -225,7 +248,7 @@ export function ReservationBuilder() {
                       min={1}
                       max={12}
                       value={field.value}
-                      onChange={(value) => field.onChange(Number(value) || 1)}
+                      onChange={(value) => field.onChange(toPositiveInt(value))}
                       error={fieldState.error?.message}
                     />
                   )}
@@ -240,6 +263,9 @@ export function ReservationBuilder() {
                     <Select
                       label="Preferensi meja"
                       data={tableOptions}
+                      allowDeselect={false}
+                      comboboxProps={selectComboboxProps}
+                      styles={selectStyles}
                       value={field.value}
                       onChange={(value) => field.onChange(value ?? "auto")}
                       error={fieldState.error?.message}
@@ -253,6 +279,9 @@ export function ReservationBuilder() {
                     <Select
                       label="Metode pembayaran"
                       data={paymentOptions}
+                      allowDeselect={false}
+                      comboboxProps={selectComboboxProps}
+                      styles={selectStyles}
                       leftSection={<IconCreditCard size={16} />}
                       value={field.value}
                       onChange={(value) => field.onChange(value ?? "QRIS")}
@@ -280,6 +309,9 @@ export function ReservationBuilder() {
                     data={menuItems
                       .filter((item) => item.available)
                       .map((item) => ({ value: item.id, label: item.name }))}
+                    allowDeselect={false}
+                    comboboxProps={selectComboboxProps}
+                    styles={selectStyles}
                     value={selectedMenuId}
                     onChange={(value) => setSelectedMenuId(value ?? "")}
                   />
@@ -288,7 +320,7 @@ export function ReservationBuilder() {
                     min={1}
                     max={8}
                     value={quantity}
-                    onChange={(value) => setQuantity(Number(value) || 1)}
+                    onChange={(value) => setQuantity(toPositiveInt(value))}
                   />
                 </div>
                 <div className="mt-4 grid gap-4 md:grid-cols-[160px_1fr]">
@@ -301,20 +333,38 @@ export function ReservationBuilder() {
                       { value: "hot", label: "Hot" },
                       { value: "extra", label: "Extra" },
                     ]}
+                    allowDeselect={false}
+                    comboboxProps={selectComboboxProps}
+                    styles={selectStyles}
                     value={spicyLevel}
-                    onChange={(value) => setSpicyLevel((value as SpicyLevel) ?? "medium")}
+                    onChange={(value) =>
+                      setSpicyLevel((value as SpicyLevel | null) ?? "medium")
+                    }
                   />
-                  <Checkbox.Group
-                    label="Topping"
-                    value={selectedToppings}
-                    onChange={setSelectedToppings}
-                  >
-                    <Group mt="xs" gap="xs">
-                      {toppings.map((topping) => (
-                        <Checkbox key={topping} value={topping} label={topping} />
-                      ))}
-                    </Group>
-                  </Checkbox.Group>
+                  <div>
+                    <p className="text-sm font-medium">Topping</p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                      {toppings.map((topping) => {
+                        const checked = selectedToppings.includes(topping);
+
+                        return (
+                          <Checkbox
+                            key={topping}
+                            className="min-w-[120px]"
+                            checked={checked}
+                            label={topping}
+                            onChange={(event) => {
+                              setSelectedToppings((current) =>
+                                event.currentTarget.checked
+                                  ? [...current, topping]
+                                  : current.filter((item) => item !== topping),
+                              );
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
                 <Button
                   className="mt-4"
@@ -322,6 +372,7 @@ export function ReservationBuilder() {
                   variant="filled"
                   onClick={handleAddPreorder}
                   type="button"
+                  disabled={!selectedMenuId}
                   fullWidth
                 >
                   Masukkan ke pre-order
@@ -367,7 +418,7 @@ export function ReservationBuilder() {
                 ) : (
                   cartSummary.map((item) => (
                     <div
-                      key={`${item.menuId}-${item.spicyLevel}`}
+                      key={`${item.menuId}-${item.spicyLevel}-${item.toppings.join("-")}`}
                       className="rounded-lg bg-white/8 p-3"
                     >
                       <div className="flex items-start justify-between gap-3">
